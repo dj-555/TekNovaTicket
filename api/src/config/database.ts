@@ -25,7 +25,6 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
   const env = getEnv();
 
   if (!cache.promise) {
-    mongoose.set('sanitizeFilter', true);
     cache.promise = mongoose
       .connect(env.MONGODB_URI, {
         dbName: env.MONGODB_DB_NAME,
