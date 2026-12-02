@@ -92,7 +92,7 @@ const ticketSchema = new Schema<TicketDoc>(
       type: String,
       required: true,
       trim: true,
-      minlength: 10,
+      minlength: 3,
       maxlength: 1000
     },
     takenBy: {

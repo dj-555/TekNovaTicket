@@ -4,8 +4,7 @@ import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import {
   apiBaseUrlInterceptor,
-  authTokenInterceptor,
-  conditionalETagInterceptor
+  authTokenInterceptor
 } from './core/http/interceptors';
 
 export const appConfig: ApplicationConfig = {
@@ -15,8 +14,7 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(
       withInterceptors([
         apiBaseUrlInterceptor,
-        authTokenInterceptor,
-        conditionalETagInterceptor
+        authTokenInterceptor
       ])
     )
   ]

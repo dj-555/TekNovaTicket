@@ -12,7 +12,7 @@ export const createTicketSchema = z
     note: z
       .string()
       .trim()
-      .min(10, 'Please describe your issue in at least 10 characters')
+      .min(3, 'Please describe your issue in at least 3 characters')
       .max(1000, 'Note must be at most 1000 characters')
   })
   .strict();
@@ -21,7 +21,7 @@ export const updatePendingTicketSchema = z
   .object({
     priority: z.enum(['URGENT', 'MEDIUM', 'NORMAL']).optional(),
     emplacement: z.string().trim().min(3).max(120).optional(),
-    note: z.string().trim().min(10).max(1000).optional()
+    note: z.string().trim().min(3).max(1000).optional()
   })
   .strict()
   .refine((data) => Object.keys(data).length > 0, {

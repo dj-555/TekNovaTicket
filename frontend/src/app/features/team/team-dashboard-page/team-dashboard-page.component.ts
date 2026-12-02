@@ -81,7 +81,7 @@ import { TeamTicketStore } from '../team-ticket.store';
                   rows="4"
                   formControlName="note"
                   class="tn-textarea"
-                  placeholder="Describe stack, error message, and what you already tried (10–1000 chars)..."
+                  placeholder="Describe stack, error message, and what you already tried (min 3 chars)..."
                 ></textarea>
               </div>
 
@@ -322,12 +322,12 @@ export class TeamDashboardPageComponent implements OnInit {
       this.auth.user()?.teamProfile?.defaultEmplacement ?? '',
       [Validators.required, Validators.minLength(3), Validators.maxLength(120)]
     ],
-    note: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000)]]
+    note: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(1000)]]
   });
 
   readonly editForm = this.fb.nonNullable.group({
     emplacement: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(120)]],
-    note: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(1000)]]
+    note: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(1000)]]
   });
 
   constructor() {

@@ -206,14 +206,12 @@ describe('TekNovaTicket API Integration & Concurrency Suite', () => {
     expect(queue[0]._id).toBe(t1Res.body.data.ticket._id);
     expect(queue[1]._id).toBe(t2Res.body.data.ticket._id);
 
-    // Conditional ETag returns 304 Not Modified
-    const etag = queueRes.headers.etag;
-    expect(etag).toBeTruthy();
-    await request(app)
+    // Subsequent poll returns 200 OK cleanly without 304 cross-origin issues
+    const secondQueueRes = await request(app)
       .get('/api/tickets/queue')
       .set('Authorization', `Bearer ${mentor1.accessToken}`)
-      .set('If-None-Match', etag!)
-      .expect(304);
+      .expect(200);
+    expect(secondQueueRes.body.data.queue).toHaveLength(2);
 
     // Priority filter URGENT returns only URGENT ticket
     const urgentRes = await request(app)

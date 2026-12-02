@@ -41,14 +41,7 @@ export async function handleListTeamTickets(
 ): Promise<void> {
   try {
     const query = req.query as unknown as ListTeamTicketsQuery;
-    const { tickets, etag } = await listTeamTickets(req.user!.sub, query);
-
-    res.setHeader('ETag', etag);
-    if (req.header('If-None-Match') === etag) {
-      res.status(304).end();
-      return;
-    }
-
+    const { tickets } = await listTeamTickets(req.user!.sub, query);
     sendSuccess(res, 200, { tickets }, req);
   } catch (err) {
     next(err);
@@ -62,14 +55,7 @@ export async function handleGetSupportQueue(
 ): Promise<void> {
   try {
     const query = req.query as unknown as QueueQuery;
-    const { data, etag } = await getSupportQueue(req.user!.sub, query);
-
-    res.setHeader('ETag', etag);
-    if (req.header('If-None-Match') === etag) {
-      res.status(304).end();
-      return;
-    }
-
+    const { data } = await getSupportQueue(req.user!.sub, query);
     sendSuccess(res, 200, data, req);
   } catch (err) {
     next(err);

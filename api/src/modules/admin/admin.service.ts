@@ -136,7 +136,7 @@ export async function getAdminStats() {
           avgWaitMs: {
             $avg: {
               $cond: [
-                { $and: [{ $ne: ['$takenAt', null] }, { $ne: ['$createdAt', null] }] },
+                { $and: [{ $gt: ['$takenAt', new Date(0)] }, { $gt: ['$createdAt', new Date(0)] }] },
                 { $subtract: ['$takenAt', '$createdAt'] },
                 null
               ]
@@ -145,7 +145,7 @@ export async function getAdminStats() {
           avgResMs: {
             $avg: {
               $cond: [
-                { $and: [{ $ne: ['$finishedAt', null] }, { $ne: ['$takenAt', null] }] },
+                { $and: [{ $gt: ['$finishedAt', new Date(0)] }, { $gt: ['$takenAt', new Date(0)] }] },
                 { $subtract: ['$finishedAt', '$takenAt'] },
                 null
               ]
