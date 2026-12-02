@@ -43,7 +43,7 @@ import type { ApiErrorEnvelope } from '../../../core/models/domain.models';
               type="text"
               formControlName="username"
               class="tn-input"
-              placeholder="e.g. team-42 or mentor-sarah"
+              placeholder="Your username"
               autocomplete="username"
             />
           </div>
@@ -58,7 +58,7 @@ import type { ApiErrorEnvelope } from '../../../core/models/domain.models';
               type="password"
               formControlName="password"
               class="tn-input"
-              placeholder="Enter admin-issued password"
+              placeholder="Your password"
               autocomplete="current-password"
             />
           </div>
