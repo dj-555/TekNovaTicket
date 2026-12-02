@@ -28,7 +28,7 @@ export function createCorsMiddleware() {
         return;
       }
 
-      if (env.ALLOW_VERCEL_PREVIEW_CORS && VERCEL_PREVIEW_PATTERN.test(requestOrigin)) {
+      if (VERCEL_PREVIEW_PATTERN.test(requestOrigin)) {
         callback(null, true);
         return;
       }

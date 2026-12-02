@@ -27,7 +27,7 @@ import { AdminStore } from '../admin.store';
           </div>
 
           <div>
-            <label for="u-name" class="tn-label">Username (lowercase)</label>
+            <label for="u-name" class="tn-label">Username (auto-lowercased)</label>
             <input id="u-name" formControlName="username" class="tn-input" placeholder="e.g. team-42 or mentor-alex" />
           </div>
 
@@ -166,7 +166,7 @@ export class AdminUsersPageComponent implements OnInit {
 
   readonly form = this.fb.nonNullable.group({
     role: ['TEAM' as UserRole, [Validators.required]],
-    username: ['', [Validators.required, Validators.pattern(/^[a-z0-9_-]{3,32}$/)]],
+    username: ['', [Validators.required, Validators.pattern(/^[a-zA-Z0-9_-]{3,32}$/)]],
     displayName: ['', [Validators.required, Validators.minLength(2)]],
     password: ['', [Validators.required, Validators.minLength(8)]],
     teamCode: [''],

@@ -125,6 +125,13 @@ describe('TekNovaTicket API Integration & Concurrency Suite', () => {
       .set('Authorization', `Bearer ${mentorSession.accessToken}`)
       .expect(403);
 
+    // ADMIN can access /api/admin/stats
+    const statsRes = await request(app)
+      .get('/api/admin/stats')
+      .set('Authorization', `Bearer ${adminSession.accessToken}`)
+      .expect(200);
+    expect(statsRes.body.data.counts.pending).toBe(0);
+
     // Refresh token rotation works
     const refreshRes = await request(app)
       .post('/api/auth/refresh')
