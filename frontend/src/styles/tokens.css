@@ -1,0 +1,56 @@
+:root {
+  /* Core Surfaces */
+  --tn-bg-canvas: #0B0F19;
+  --tn-bg-surface: #111827;
+  --tn-bg-elevated: #1E293B;
+  --tn-bg-input: #0F172A;
+  --tn-border-subtle: #1F2937;
+  --tn-border-strong: #334155;
+
+  /* Typography */
+  --tn-text-primary: #F8FAFC;
+  --tn-text-secondary: #CBD5E1;
+  --tn-text-muted: #94A3B8;
+
+  /* Brand & Interactive */
+  --tn-primary: #38BDF8;
+  --tn-primary-hover: #7DD3FC;
+  --tn-primary-ink: #082F49;
+  --tn-accent-indigo: #6366F1;
+  --tn-brand-gradient: linear-gradient(135deg, #5EEAD4 0%, #38BDF8 48%, #6366F1 100%);
+  --tn-event-gold: #FACC15;
+
+  /* Priority Semantics */
+  --tn-urgent-text: #FECDD3;
+  --tn-urgent-accent: #F43F5E;
+  --tn-urgent-bg: rgba(244, 63, 94, 0.18);
+
+  --tn-medium-text: #FDE68A;
+  --tn-medium-accent: #F59E0B;
+  --tn-medium-bg: rgba(245, 158, 11, 0.18);
+
+  --tn-normal-text: #A7F3D0;
+  --tn-normal-accent: #10B981;
+  --tn-normal-bg: rgba(16, 185, 129, 0.16);
+
+  /* Status Semantics */
+  --tn-status-pending-text: #7DD3FC;
+  --tn-status-pending-border: #38BDF8;
+  --tn-status-pending-bg: rgba(56, 189, 248, 0.14);
+
+  --tn-status-taken-text: #C7D2FE;
+  --tn-status-taken-border: #818CF8;
+  --tn-status-taken-bg: rgba(99, 102, 241, 0.20);
+
+  --tn-status-finished-text: #6EE7B7;
+  --tn-status-finished-border: #10B981;
+  --tn-status-finished-bg: rgba(16, 185, 129, 0.14);
+
+  --tn-status-canceled-text: #CBD5E1;
+  --tn-status-canceled-border: #64748B;
+  --tn-status-canceled-bg: rgba(100, 116, 139, 0.16);
+
+  /* Fonts */
+  --tn-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --tn-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}

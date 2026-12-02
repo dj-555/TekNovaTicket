@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+.angular/
+out-tsc/
+
+# Environment & Credentials (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+*credentials*
+*.pem
+*.key
+team-credentials-cards.pdf
+team-credentials.json
+
+# Vercel
+.vercel/
+
+# Logs & Coverage
+logs/
+*.log
+npm-debug.log*
+coverage/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
