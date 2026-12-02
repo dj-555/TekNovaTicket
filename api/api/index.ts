@@ -5,6 +5,8 @@ import { connectToDatabase } from '../src/config/database.js';
 const app = createApp();
 
 export default async function handler(req: Request, res: Response): Promise<void> {
-  await connectToDatabase();
+  if (req.method !== 'OPTIONS') {
+    await connectToDatabase();
+  }
   app(req, res);
 }

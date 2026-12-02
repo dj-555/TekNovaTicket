@@ -3,11 +3,17 @@ import { getEnv } from '../config/env.js';
 
 const VERCEL_PREVIEW_PATTERN = /^https:\/\/(teknova-ticket-web|tek-nova-support)-[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/;
 
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:4200',
+  'https://tek-nova-support.vercel.app'
+];
+
 export function createCorsMiddleware() {
   const env = getEnv();
-  const allowedOrigins = env.CORS_ALLOWED_ORIGINS.split(',')
+  const configuredOrigins = env.CORS_ALLOWED_ORIGINS.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const allowedOrigins = Array.from(new Set([...DEFAULT_ALLOWED_ORIGINS, ...configuredOrigins]));
 
   const options: CorsOptions = {
     origin: (requestOrigin, callback) => {
