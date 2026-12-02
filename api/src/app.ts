@@ -1,5 +1,5 @@
 import express from 'express';
-import helmet from 'helmet';
+import * as helmetNs from 'helmet';
 import { getDatabaseReadyState } from './config/database.js';
 import { createCorsMiddleware } from './middlewares/corsConfig.js';
 import { errorHandler } from './middlewares/errorHandler.js';
@@ -10,13 +10,20 @@ import { ticketsRouter } from './modules/tickets/tickets.routes.js';
 import { NotFoundError } from './shared/errors.js';
 import { sendSuccess } from './shared/response.js';
 
+type HelmetFn = (options?: Parameters<typeof helmetNs.default>[0]) => express.RequestHandler;
+
+const helmetFactory: HelmetFn =
+  typeof (helmetNs as unknown as { default?: unknown }).default === 'function'
+    ? ((helmetNs as unknown as { default: HelmetFn }).default)
+    : (helmetNs as unknown as HelmetFn);
+
 export function createApp() {
   const app = express();
 
   app.set('trust proxy', 1);
   app.use(requestIdMiddleware);
   app.use(
-    helmet({
+    helmetFactory({
       crossOriginResourcePolicy: { policy: 'cross-origin' }
     })
   );
