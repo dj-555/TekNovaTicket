@@ -10,7 +10,9 @@ import { ticketsRouter } from './modules/tickets/tickets.routes.js';
 import { NotFoundError } from './shared/errors.js';
 import { sendSuccess } from './shared/response.js';
 
-type HelmetFn = (options?: Parameters<typeof helmetNs.default>[0]) => express.RequestHandler;
+type HelmetFn = (options?: {
+  crossOriginResourcePolicy?: { policy: 'same-origin' | 'same-site' | 'cross-origin' };
+}) => express.RequestHandler;
 
 const helmetFactory: HelmetFn =
   typeof (helmetNs as unknown as { default?: unknown }).default === 'function'
