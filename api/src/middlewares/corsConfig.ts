@@ -1,7 +1,7 @@
 import cors, { type CorsOptions } from 'cors';
 import { getEnv } from '../config/env.js';
 
-const VERCEL_PREVIEW_PATTERN = /^https:\/\/teknova-ticket-web-[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/;
+const VERCEL_PREVIEW_PATTERN = /^https:\/\/(teknova-ticket-web|tek-nova-support)-[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/;
 
 export function createCorsMiddleware() {
   const env = getEnv();
