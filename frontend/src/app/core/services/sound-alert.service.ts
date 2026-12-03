@@ -5,18 +5,19 @@ const MUTE_KEY = 'teknova_sound_muted';
 @Injectable({ providedIn: 'root' })
 export class SoundAlertService {
   private ctx: AudioContext | null = null;
-  private audioEl: HTMLAudioElement | null = null;
+  private decodedBuffer: AudioBuffer | null = null;
+  private loadingBuffer = false;
   private readonly _muted = signal<boolean>(this.readMutePref());
 
   readonly muted = this._muted.asReadonly();
 
   constructor() {
     if (typeof window !== 'undefined') {
-      this.audioEl = new Audio('/brand/not.wav');
-      this.audioEl.preload = 'auto';
-
       const unlock = () => {
-        this.ensureContext();
+        const ctx = this.ensureContext();
+        if (ctx && !this.decodedBuffer && !this.loadingBuffer) {
+          void this.preloadWavBuffer(ctx);
+        }
         window.removeEventListener('pointerdown', unlock);
         window.removeEventListener('keydown', unlock);
       };
@@ -33,11 +34,14 @@ export class SoundAlertService {
     } catch {
       // Ignore storage errors
     }
+    if (!next) {
+      this.playNewTicketChime();
+    }
   }
 
   playNewTicketChime(): void {
     if (this._muted()) return;
-    if (this.playWav()) return;
+    if (this.playDecodedBuffer()) return;
     this.playNotes([
       { freq: 587.33, delay: 0, duration: 0.14 },
       { freq: 880.0, delay: 0.12, duration: 0.22 }
@@ -46,7 +50,7 @@ export class SoundAlertService {
 
   playStatusUpdateChime(): void {
     if (this._muted()) return;
-    if (this.playWav()) return;
+    if (this.playDecodedBuffer()) return;
     this.playNotes([
       { freq: 523.25, delay: 0, duration: 0.12 },
       { freq: 659.25, delay: 0.1, duration: 0.12 },
@@ -54,16 +58,31 @@ export class SoundAlertService {
     ]);
   }
 
-  private playWav(): boolean {
-    if (!this.audioEl) return false;
+  private async preloadWavBuffer(ctx: AudioContext): Promise<void> {
+    this.loadingBuffer = true;
     try {
-      this.audioEl.currentTime = 0;
-      const playPromise = this.audioEl.play();
-      if (playPromise) {
-        void playPromise.catch(() => {
-          // Fallback silently if browser blocked autoplay before user gesture
-        });
+      const response = await fetch('/brand/not.wav');
+      if (!response.ok) return;
+      const arrayBuf = await response.arrayBuffer();
+      this.decodedBuffer = await ctx.decodeAudioData(arrayBuf);
+    } catch {
+      // Fallback to synthesized chime if fetch/decode fails
+    } finally {
+      this.loadingBuffer = false;
+    }
+  }
+
+  private playDecodedBuffer(): boolean {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.decodedBuffer) return false;
+    try {
+      if (ctx.state === 'suspended') {
+        void ctx.resume();
       }
+      const source = ctx.createBufferSource();
+      source.buffer = this.decodedBuffer;
+      source.connect(ctx.destination);
+      source.start(0);
       return true;
     } catch {
       return false;
@@ -99,7 +118,7 @@ export class SoundAlertService {
         osc.frequency.setValueAtTime(n.freq, now + n.delay);
 
         gain.gain.setValueAtTime(0.001, now + n.delay);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + n.delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.2, now + n.delay + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + n.delay + n.duration);
 
         osc.connect(gain);
