@@ -5,12 +5,16 @@ const MUTE_KEY = 'teknova_sound_muted';
 @Injectable({ providedIn: 'root' })
 export class SoundAlertService {
   private ctx: AudioContext | null = null;
+  private audioEl: HTMLAudioElement | null = null;
   private readonly _muted = signal<boolean>(this.readMutePref());
 
   readonly muted = this._muted.asReadonly();
 
   constructor() {
     if (typeof window !== 'undefined') {
+      this.audioEl = new Audio('/brand/not.wav');
+      this.audioEl.preload = 'auto';
+
       const unlock = () => {
         this.ensureContext();
         window.removeEventListener('pointerdown', unlock);
@@ -33,19 +37,37 @@ export class SoundAlertService {
 
   playNewTicketChime(): void {
     if (this._muted()) return;
+    if (this.playWav()) return;
     this.playNotes([
-      { freq: 587.33, delay: 0, duration: 0.14 }, // D5
-      { freq: 880.0, delay: 0.12, duration: 0.22 } // A5
+      { freq: 587.33, delay: 0, duration: 0.14 },
+      { freq: 880.0, delay: 0.12, duration: 0.22 }
     ]);
   }
 
   playStatusUpdateChime(): void {
     if (this._muted()) return;
+    if (this.playWav()) return;
     this.playNotes([
-      { freq: 523.25, delay: 0, duration: 0.12 }, // C5
-      { freq: 659.25, delay: 0.1, duration: 0.12 }, // E5
-      { freq: 783.99, delay: 0.2, duration: 0.22 } // G5
+      { freq: 523.25, delay: 0, duration: 0.12 },
+      { freq: 659.25, delay: 0.1, duration: 0.12 },
+      { freq: 783.99, delay: 0.2, duration: 0.22 }
     ]);
+  }
+
+  private playWav(): boolean {
+    if (!this.audioEl) return false;
+    try {
+      this.audioEl.currentTime = 0;
+      const playPromise = this.audioEl.play();
+      if (playPromise) {
+        void playPromise.catch(() => {
+          // Fallback silently if browser blocked autoplay before user gesture
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   private ensureContext(): AudioContext | null {
@@ -87,7 +109,7 @@ export class SoundAlertService {
         osc.stop(now + n.delay + n.duration + 0.02);
       }
     } catch {
-      // Ignore audio errors if blocked by browser policy
+      // Ignore audio errors
     }
   }
 
