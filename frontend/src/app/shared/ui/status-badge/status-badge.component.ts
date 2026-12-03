@@ -76,7 +76,7 @@ export class StatusBadgeComponent {
       case 'TAKEN':
         return 'Coming to help';
       case 'IN_PROGRESS':
-        return 'En cours de fix';
+        return 'In Progress';
       case 'FINISHED':
         return 'Fixed';
       case 'CANCELED':

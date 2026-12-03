@@ -133,7 +133,7 @@ import { TeamTicketStore } from '../team-ticket.store';
                   <div class="progress-banner">
                     <lucide-icon [img]="WrenchIcon" [size]="18" />
                     <app-mentor-badge [name]="ticket.takenBySnapshot.displayName" />
-                    <span>is at your table — <strong>En cours de fix</strong>!</span>
+                    <span>is at your table — <strong>Assistance in progress</strong></span>
                   </div>
                 }
 

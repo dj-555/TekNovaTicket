@@ -68,7 +68,7 @@ import { type QueuePriorityFilter, QueueStore } from '../support.store';
               (click)="store.startFixing(active._id)"
             >
               <lucide-icon [img]="WrenchIcon" [size]="19" />
-              <span>{{ store.busyTicketId() === active._id ? 'Updating...' : "I'm here — En cours de fix" }}</span>
+              <span>{{ store.busyTicketId() === active._id ? 'Updating...' : 'Arrived — Start Assistance' }}</span>
             </button>
           } @else {
             <button

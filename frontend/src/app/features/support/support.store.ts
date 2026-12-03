@@ -154,7 +154,7 @@ export class QueueStore {
 
     try {
       await firstValueFrom(this.http.post(`/tickets/${ticketId}/start-fix`, {}));
-      this.toast.info('Status updated to En cours de fix!');
+      this.toast.info('Status updated to In Progress.');
       await this.refreshQueue(false);
     } catch (err) {
       this.surfaceApiError(err, 'Failed to update status.');
