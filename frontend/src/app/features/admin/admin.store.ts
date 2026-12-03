@@ -14,9 +14,16 @@ export interface AdminStatsDto {
   counts: {
     pending: number;
     taken: number;
+    takenEnRoute: number;
+    inProgress: number;
     finished: number;
     canceled: number;
     byPriorityPending: {
+      URGENT: number;
+      MEDIUM: number;
+      NORMAL: number;
+    };
+    byPriorityTotal: {
       URGENT: number;
       MEDIUM: number;
       NORMAL: number;
@@ -32,6 +39,41 @@ export interface AdminStatsDto {
     currentlyBusyCount: number;
     availableCount: number;
   };
+  mentorBoard: Array<{
+    _id: string;
+    username: string;
+    displayName: string;
+    resolvedCount: number;
+    avgFixSeconds: number;
+    currentTicket: {
+      ticketNumber: number;
+      teamDisplayName: string;
+      emplacement: string;
+      status: 'TAKEN' | 'IN_PROGRESS';
+      priority: 'URGENT' | 'MEDIUM' | 'NORMAL';
+      takenAt: string | null;
+      inProgressAt: string | null;
+    } | null;
+  }>;
+  topTeams: Array<{
+    teamId: string;
+    displayName: string;
+    totalTickets: number;
+    finishedTickets: number;
+    urgentTickets: number;
+  }>;
+  recentEvents: Array<{
+    _id: string;
+    action: string;
+    fromStatus: string | null;
+    toStatus: string;
+    createdAt: string;
+    ticketNumber: number | null;
+    teamDisplayName: string;
+    emplacement: string;
+    actorName: string;
+    actorRole: string;
+  }>;
   stuckTickets: Array<{
     _id: string;
     ticketNumber: number;

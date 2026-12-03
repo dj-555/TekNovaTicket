@@ -113,9 +113,14 @@ export async function getAdminStats() {
   const [
     statusCounts,
     pendingPriorityCounts,
+    allPriorityCounts,
     slaStats,
     activeSupportAccounts,
-    busyMentorIds,
+    supportUsers,
+    activeMentorTickets,
+    mentorResolvedCounts,
+    topTeamsAgg,
+    recentEvents,
     stuckDocs
   ] = await Promise.all([
     TicketModel.aggregate<{ _id: string; count: number }>([
@@ -123,6 +128,9 @@ export async function getAdminStats() {
     ]),
     TicketModel.aggregate<{ _id: string; count: number }>([
       { $match: { status: 'PENDING' } },
+      { $group: { _id: '$priority', count: { $sum: 1 } } }
+    ]),
+    TicketModel.aggregate<{ _id: string; count: number }>([
       { $group: { _id: '$priority', count: { $sum: 1 } } }
     ]),
     TicketModel.aggregate<{
@@ -155,10 +163,69 @@ export async function getAdminStats() {
       }
     ]),
     UserModel.countDocuments({ role: 'SUPPORT', isActive: true }),
-    TicketModel.distinct('takenBy', {
+    UserModel.find({ role: 'SUPPORT', isActive: true })
+      .select('_id username displayName')
+      .lean(),
+    TicketModel.find({
       status: { $in: ['TAKEN', 'IN_PROGRESS'] },
       takenBy: { $ne: null }
-    }),
+    })
+      .select('ticketNumber teamSnapshot emplacement status takenBy takenAt inProgressAt priority')
+      .lean(),
+    TicketModel.aggregate<{
+      _id: string;
+      displayName: string;
+      resolvedCount: number;
+      avgFixMs: number | null;
+    }>([
+      { $match: { status: 'FINISHED', takenBy: { $ne: null } } },
+      {
+        $group: {
+          _id: { $toString: '$takenBy' },
+          displayName: { $last: '$takenBySnapshot.displayName' },
+          resolvedCount: { $sum: 1 },
+          avgFixMs: {
+            $avg: {
+              $cond: [
+                { $and: [{ $gt: ['$finishedAt', new Date(0)] }, { $gt: ['$takenAt', new Date(0)] }] },
+                { $subtract: ['$finishedAt', '$takenAt'] },
+                null
+              ]
+            }
+          }
+        }
+      },
+      { $sort: { resolvedCount: -1 } }
+    ]),
+    TicketModel.aggregate<{
+      _id: string;
+      displayName: string;
+      totalTickets: number;
+      finishedTickets: number;
+      urgentTickets: number;
+    }>([
+      {
+        $group: {
+          _id: { $toString: '$teamId' },
+          displayName: { $last: '$teamSnapshot.displayName' },
+          totalTickets: { $sum: 1 },
+          finishedTickets: {
+            $sum: { $cond: [{ $eq: ['$status', 'FINISHED'] }, 1, 0] }
+          },
+          urgentTickets: {
+            $sum: { $cond: [{ $eq: ['$priority', 'URGENT'] }, 1, 0] }
+          }
+        }
+      },
+      { $sort: { totalTickets: -1 } },
+      { $limit: 8 }
+    ]),
+    TicketEventModel.find({})
+      .sort({ createdAt: -1 })
+      .limit(12)
+      .populate('ticketId', 'ticketNumber teamSnapshot emplacement')
+      .populate('actorId', 'displayName role')
+      .lean(),
     TicketModel.find({
       status: { $in: ['TAKEN', 'IN_PROGRESS'] },
       takenAt: { $lte: stuckCutoff }
@@ -174,20 +241,61 @@ export async function getAdminStats() {
 
   const countMap = new Map(statusCounts.map((s) => [s._id, s.count]));
   const prioMap = new Map(pendingPriorityCounts.map((p) => [p._id, p.count]));
+  const allPrioMap = new Map(allPriorityCounts.map((p) => [p._id, p.count]));
 
-  const currentlyBusyCount = busyMentorIds.length;
+  const activeByMentor = new Map(
+    activeMentorTickets.map((t) => [t.takenBy!.toString(), t])
+  );
+  const resolvedByMentor = new Map(
+    mentorResolvedCounts.map((m) => [m._id, m])
+  );
+
+  const mentorBoard = supportUsers
+    .map((m) => {
+      const id = m._id.toString();
+      const active = activeByMentor.get(id) ?? null;
+      const stats = resolvedByMentor.get(id);
+      return {
+        _id: id,
+        username: m.username,
+        displayName: m.displayName,
+        resolvedCount: stats?.resolvedCount ?? 0,
+        avgFixSeconds: Math.round((stats?.avgFixMs ?? 0) / 1000),
+        currentTicket: active
+          ? {
+              ticketNumber: active.ticketNumber,
+              teamDisplayName: active.teamSnapshot.displayName,
+              emplacement: active.emplacement,
+              status: active.status,
+              priority: active.priority,
+              takenAt: active.takenAt,
+              inProgressAt: active.inProgressAt
+            }
+          : null
+      };
+    })
+    .sort((a, b) => b.resolvedCount - a.resolvedCount);
+
+  const currentlyBusyCount = activeByMentor.size;
   const availableCount = Math.max(0, activeSupportAccounts - currentlyBusyCount);
 
   return {
     counts: {
       pending: countMap.get('PENDING') ?? 0,
       taken: (countMap.get('TAKEN') ?? 0) + (countMap.get('IN_PROGRESS') ?? 0),
+      takenEnRoute: countMap.get('TAKEN') ?? 0,
+      inProgress: countMap.get('IN_PROGRESS') ?? 0,
       finished: countMap.get('FINISHED') ?? 0,
       canceled: countMap.get('CANCELED') ?? 0,
       byPriorityPending: {
         URGENT: prioMap.get('URGENT') ?? 0,
         MEDIUM: prioMap.get('MEDIUM') ?? 0,
         NORMAL: prioMap.get('NORMAL') ?? 0
+      },
+      byPriorityTotal: {
+        URGENT: allPrioMap.get('URGENT') ?? 0,
+        MEDIUM: allPrioMap.get('MEDIUM') ?? 0,
+        NORMAL: allPrioMap.get('NORMAL') ?? 0
       }
     },
     sla: {
@@ -202,6 +310,37 @@ export async function getAdminStats() {
       currentlyBusyCount,
       availableCount
     },
+    mentorBoard,
+    topTeams: topTeamsAgg.map((t) => ({
+      teamId: t._id,
+      displayName: t.displayName,
+      totalTickets: t.totalTickets,
+      finishedTickets: t.finishedTickets,
+      urgentTickets: t.urgentTickets
+    })),
+    recentEvents: recentEvents.map((ev) => {
+      const t = ev.ticketId as unknown as {
+        ticketNumber?: number;
+        teamSnapshot?: { displayName?: string };
+        emplacement?: string;
+      } | null;
+      const a = ev.actorId as unknown as {
+        displayName?: string;
+        role?: string;
+      } | null;
+      return {
+        _id: ev._id.toString(),
+        action: ev.action,
+        fromStatus: ev.fromStatus,
+        toStatus: ev.toStatus,
+        createdAt: ev.createdAt,
+        ticketNumber: t?.ticketNumber ?? null,
+        teamDisplayName: t?.teamSnapshot?.displayName ?? 'Team',
+        emplacement: t?.emplacement ?? '',
+        actorName: a?.displayName ?? 'System',
+        actorRole: a?.role ?? ev.actorRole
+      };
+    }),
     stuckTickets: stuckDocs.map((t) => ({
       _id: t._id.toString(),
       ticketNumber: t.ticketNumber,
