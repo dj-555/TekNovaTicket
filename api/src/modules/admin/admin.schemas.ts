@@ -70,7 +70,7 @@ export const userIdParamsSchema = z.object({ id: objectIdSchema }).strict();
 
 export const listAdminTicketsQuerySchema = z
   .object({
-    status: z.enum(['PENDING', 'TAKEN', 'FINISHED', 'CANCELED']).optional(),
+    status: z.enum(['PENDING', 'TAKEN', 'IN_PROGRESS', 'FINISHED', 'CANCELED']).optional(),
     priority: z.enum(['URGENT', 'MEDIUM', 'NORMAL']).optional(),
     limit: z.coerce.number().int().min(1).max(200).default(100)
   })

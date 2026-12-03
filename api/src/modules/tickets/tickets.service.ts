@@ -19,7 +19,7 @@ export async function createTicket(input: CreateTicketInput, user: Authenticated
 
   const activeCount = await TicketModel.countDocuments({
     teamId: user.sub,
-    status: { $in: ['PENDING', 'TAKEN'] }
+    status: { $in: ['PENDING', 'TAKEN', 'IN_PROGRESS'] }
   });
 
   if (activeCount >= env.MAX_ACTIVE_TICKETS_PER_TEAM) {
@@ -69,7 +69,7 @@ export async function createTicket(input: CreateTicketInput, user: Authenticated
 export async function listTeamTickets(userId: string, query: ListTeamTicketsQuery) {
   const statusFilter: Record<string, unknown> = { teamId: userId };
   if (query.status === 'ACTIVE') {
-    statusFilter.status = { $in: ['PENDING', 'TAKEN'] };
+    statusFilter.status = { $in: ['PENDING', 'TAKEN', 'IN_PROGRESS'] };
   } else if (query.status === 'HISTORY') {
     statusFilter.status = { $in: ['FINISHED', 'CANCELED'] };
   }
@@ -119,7 +119,7 @@ export async function getSupportQueue(userId: string, query: QueueQuery) {
   }
 
   const [myActiveTickets, queue, pendingPriorityCounts] = await Promise.all([
-    TicketModel.find({ takenBy: userId, status: 'TAKEN' })
+    TicketModel.find({ takenBy: userId, status: { $in: ['TAKEN', 'IN_PROGRESS'] } })
       .sort({ takenAt: 1 })
       .lean(),
     TicketModel.find(pendingFilter)
@@ -292,7 +292,7 @@ export async function takeTicket(ticketId: string, user: AuthenticatedUser) {
 
   const currentTakenCount = await TicketModel.countDocuments({
     takenBy: user.sub,
-    status: 'TAKEN'
+    status: { $in: ['TAKEN', 'IN_PROGRESS'] }
   });
 
   if (currentTakenCount >= env.MAX_TAKEN_PER_SUPPORT) {
@@ -358,6 +358,54 @@ export async function takeTicket(ticketId: string, user: AuthenticatedUser) {
   return claimed;
 }
 
+export async function startFixingTicket(ticketId: string, user: AuthenticatedUser) {
+  const filter =
+    user.role === 'ADMIN'
+      ? { _id: ticketId, status: 'TAKEN' }
+      : { _id: ticketId, status: 'TAKEN', takenBy: user.sub };
+
+  const inProgress = await TicketModel.findOneAndUpdate(
+    filter,
+    {
+      $set: {
+        status: 'IN_PROGRESS',
+        inProgressAt: new Date()
+      }
+    },
+    { new: true }
+  ).lean();
+
+  if (!inProgress) {
+    const existing = await TicketModel.findById(ticketId).lean();
+    if (!existing) {
+      throw new NotFoundError('Ticket not found', { ticketId });
+    }
+    if (
+      existing.status === 'TAKEN' &&
+      user.role !== 'ADMIN' &&
+      existing.takenBy?.toString() !== user.sub
+    ) {
+      throw new ForbiddenError('NOT_TICKET_OWNER', 'You can only start fixing a ticket you claimed');
+    }
+    throw new ConflictError(
+      'TICKET_NOT_TAKEN',
+      `Ticket #${existing.ticketNumber} is currently ${existing.status}`,
+      { ticketId, currentStatus: existing.status }
+    );
+  }
+
+  await TicketEventModel.create({
+    ticketId: inProgress._id,
+    actorId: user.sub,
+    actorRole: user.role,
+    action: 'STARTED_FIX',
+    fromStatus: 'TAKEN',
+    toStatus: 'IN_PROGRESS'
+  });
+
+  return inProgress;
+}
+
 export async function releaseTicket(
   ticketId: string,
   user: AuthenticatedUser,
@@ -365,8 +413,10 @@ export async function releaseTicket(
 ) {
   const filter =
     user.role === 'ADMIN'
-      ? { _id: ticketId, status: 'TAKEN' }
-      : { _id: ticketId, status: 'TAKEN', takenBy: user.sub };
+      ? { _id: ticketId, status: { $in: ['TAKEN', 'IN_PROGRESS'] } }
+      : { _id: ticketId, status: { $in: ['TAKEN', 'IN_PROGRESS'] }, takenBy: user.sub };
+
+  const previous = await TicketModel.findOne(filter).select('status').lean();
 
   const released = await TicketModel.findOneAndUpdate(
     filter,
@@ -375,7 +425,8 @@ export async function releaseTicket(
         status: 'PENDING',
         takenBy: null,
         takenBySnapshot: null,
-        takenAt: null
+        takenAt: null,
+        inProgressAt: null
       },
       $inc: { releaseCount: 1 }
     },
@@ -388,7 +439,7 @@ export async function releaseTicket(
       throw new NotFoundError('Ticket not found', { ticketId });
     }
     if (
-      existing.status === 'TAKEN' &&
+      (existing.status === 'TAKEN' || existing.status === 'IN_PROGRESS') &&
       user.role !== 'ADMIN' &&
       existing.takenBy?.toString() !== user.sub
     ) {
@@ -406,7 +457,7 @@ export async function releaseTicket(
     actorId: user.sub,
     actorRole: user.role,
     action: 'RELEASED',
-    fromStatus: 'TAKEN',
+    fromStatus: previous?.status ?? 'TAKEN',
     toStatus: 'PENDING',
     metadata: input.reason ? { reason: input.reason } : undefined
   });
@@ -421,8 +472,10 @@ export async function finishTicket(
 ) {
   const filter =
     user.role === 'ADMIN'
-      ? { _id: ticketId, status: 'TAKEN' }
-      : { _id: ticketId, status: 'TAKEN', takenBy: user.sub };
+      ? { _id: ticketId, status: { $in: ['TAKEN', 'IN_PROGRESS'] } }
+      : { _id: ticketId, status: { $in: ['TAKEN', 'IN_PROGRESS'] }, takenBy: user.sub };
+
+  const previous = await TicketModel.findOne(filter).select('status').lean();
 
   const finished = await TicketModel.findOneAndUpdate(
     filter,
@@ -442,7 +495,7 @@ export async function finishTicket(
       throw new NotFoundError('Ticket not found', { ticketId });
     }
     if (
-      existing.status === 'TAKEN' &&
+      (existing.status === 'TAKEN' || existing.status === 'IN_PROGRESS') &&
       user.role !== 'ADMIN' &&
       existing.takenBy?.toString() !== user.sub
     ) {
@@ -460,7 +513,7 @@ export async function finishTicket(
     actorId: user.sub,
     actorRole: user.role,
     action: 'FINISHED',
-    fromStatus: 'TAKEN',
+    fromStatus: previous?.status ?? 'TAKEN',
     toStatus: 'FINISHED',
     metadata: input.resolutionNote ? { resolutionNote: input.resolutionNote } : undefined
   });

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { LogOut, LucideAngularModule, Radio, ShieldCheck } from 'lucide-angular';
+import { LogOut, LucideAngularModule, Radio, ShieldCheck, Volume2, VolumeX } from 'lucide-angular';
 import { AuthStore } from '../../../core/auth/auth.store';
+import { SoundAlertService } from '../../../core/services/sound-alert.service';
 import { QueueStore } from '../support.store';
 
 @Component({
@@ -40,6 +41,15 @@ import { QueueStore } from '../support.store';
 
         <div class="user-right">
           <span class="user-name">{{ auth.user()?.displayName }}</span>
+          <button
+            type="button"
+            class="tn-btn tn-btn-ghost logout-btn"
+            (click)="sound.toggleMute()"
+            [attr.aria-label]="sound.muted() ? 'Unmute ticket sound' : 'Mute ticket sound'"
+            [title]="sound.muted() ? 'Unmute ticket sound' : 'Mute ticket sound'"
+          >
+            <lucide-icon [img]="sound.muted() ? VolumeXIcon : Volume2Icon" [size]="18" />
+          </button>
           <button
             type="button"
             class="tn-btn tn-btn-ghost logout-btn"
@@ -112,7 +122,10 @@ export class SupportShellComponent {
   readonly RadioIcon = Radio;
   readonly LogOutIcon = LogOut;
   readonly ShieldIcon = ShieldCheck;
+  readonly Volume2Icon = Volume2;
+  readonly VolumeXIcon = VolumeX;
 
   readonly auth = inject(AuthStore);
   readonly queueStore = inject(QueueStore);
+  readonly sound = inject(SoundAlertService);
 }

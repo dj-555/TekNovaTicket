@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CircleCheck, Hand, LucideAngularModule, RotateCcw } from 'lucide-angular';
+import { CircleCheck, Hand, LucideAngularModule, RotateCcw, Wrench } from 'lucide-angular';
 import { environment } from '../../../../environments/environment';
 import { createVisibilityAwarePoller } from '../../../core/polling/visibility-poller';
 import { ElapsedTimerComponent } from '../../../shared/ui/elapsed-timer/elapsed-timer.component';
@@ -8,6 +8,7 @@ import { EmplacementTagComponent } from '../../../shared/ui/emplacement-tag/empl
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { PriorityBadgeComponent } from '../../../shared/ui/priority-badge/priority-badge.component';
 import { SkeletonCardComponent } from '../../../shared/ui/skeleton-card/skeleton-card.component';
+import { StatusBadgeComponent } from '../../../shared/ui/status-badge/status-badge.component';
 import { type QueuePriorityFilter, QueueStore } from '../support.store';
 
 @Component({
@@ -17,6 +18,7 @@ import { type QueuePriorityFilter, QueueStore } from '../support.store';
     FormsModule,
     LucideAngularModule,
     PriorityBadgeComponent,
+    StatusBadgeComponent,
     ElapsedTimerComponent,
     EmplacementTagComponent,
     EmptyStateComponent,
@@ -31,7 +33,7 @@ import { type QueuePriorityFilter, QueueStore } from '../support.store';
           <div class="active-id-row">
             <span class="ticket-num mono-num">#{{ active.ticketNumber }}</span>
             <app-priority-badge [priority]="active.priority" />
-            <span class="active-pill">YOUR ACTIVE INTERVENTION</span>
+            <app-status-badge [status]="active.status" />
           </div>
           @if (active.takenAt) {
             <app-elapsed-timer [since]="active.takenAt" suffix="at table" />
@@ -40,28 +42,45 @@ import { type QueuePriorityFilter, QueueStore } from '../support.store';
 
         <h2 class="team-name">{{ active.teamSnapshot.displayName }}</h2>
         <app-emplacement-tag [location]="active.emplacement" [prominent]="true" />
-        <p class="ticket-note">{{ active.note }}</p>
-
-        <div class="resolution-row">
-          <input
-            type="text"
-            class="tn-input"
-            [(ngModel)]="resolutionNote"
-            placeholder="Optional resolution note (e.g. Fixed CORS config)"
-            maxlength="500"
-          />
+        <div class="note-callout">
+          <span class="note-label">ISSUE / NOTE</span>
+          <p class="ticket-note">{{ active.note }}</p>
         </div>
 
+        @if (active.status === 'IN_PROGRESS') {
+          <div class="resolution-row">
+            <input
+              type="text"
+              class="tn-input"
+              [(ngModel)]="resolutionNote"
+              placeholder="Optional resolution note (e.g. Fixed CORS config)"
+              maxlength="500"
+            />
+          </div>
+        }
+
         <div class="active-actions">
-          <button
-            type="button"
-            class="tn-btn tn-btn-success action-lg"
-            [disabled]="store.busyTicketId() === active._id"
-            (click)="onFinish(active._id)"
-          >
-            <lucide-icon [img]="CircleCheckIcon" [size]="20" />
-            <span>{{ store.busyTicketId() === active._id ? 'Completing...' : 'Mark Finished' }}</span>
-          </button>
+          @if (active.status === 'TAKEN') {
+            <button
+              type="button"
+              class="tn-btn tn-btn-primary action-lg"
+              [disabled]="store.busyTicketId() === active._id"
+              (click)="store.startFixing(active._id)"
+            >
+              <lucide-icon [img]="WrenchIcon" [size]="19" />
+              <span>{{ store.busyTicketId() === active._id ? 'Updating...' : "I'm here — En cours de fix" }}</span>
+            </button>
+          } @else {
+            <button
+              type="button"
+              class="tn-btn tn-btn-success action-lg"
+              [disabled]="store.busyTicketId() === active._id"
+              (click)="onFinish(active._id)"
+            >
+              <lucide-icon [img]="CircleCheckIcon" [size]="20" />
+              <span>{{ store.busyTicketId() === active._id ? 'Completing...' : 'Mark Fixed' }}</span>
+            </button>
+          }
 
           <button
             type="button"
@@ -125,7 +144,10 @@ import { type QueuePriorityFilter, QueueStore } from '../support.store';
 
             <div class="team-title">{{ ticket.teamSnapshot.displayName }}</div>
             <app-emplacement-tag [location]="ticket.emplacement" />
-            <p class="ticket-note">{{ ticket.note }}</p>
+            <div class="note-callout">
+              <span class="note-label">ISSUE / NOTE</span>
+              <p class="ticket-note">{{ ticket.note }}</p>
+            </div>
 
             <button
               type="button"
@@ -259,7 +281,22 @@ import { type QueuePriorityFilter, QueueStore } from '../support.store';
       color: var(--tn-medium-text);
     }
     .team-title { font-weight: 700; font-size: 1.025rem; }
-    .ticket-note { margin: 0; color: var(--tn-text-secondary); font-size: 0.95rem; white-space: pre-line; }
+    .note-callout {
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--tn-border-subtle);
+      border-left: 3px solid var(--tn-primary);
+    }
+    .note-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--tn-text-muted);
+      margin-bottom: 0.25rem;
+    }
+    .ticket-note { margin: 0; color: var(--tn-text-primary); font-size: 0.96rem; white-space: pre-line; }
     .claim-btn { width: 100%; min-height: 48px; margin-top: 0.25rem; }
   `]
 })
@@ -267,6 +304,7 @@ export class SupportQueuePageComponent implements OnInit {
   readonly CircleCheckIcon = CircleCheck;
   readonly RotateCcwIcon = RotateCcw;
   readonly HandIcon = Hand;
+  readonly WrenchIcon = Wrench;
 
   readonly store = inject(QueueStore);
   resolutionNote = signal('');

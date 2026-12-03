@@ -125,7 +125,7 @@ export class AuthStore {
     this._user.set(null);
     this._accessToken.set(null);
     try {
-      sessionStorage.removeItem(REFRESH_STORAGE_KEY);
+      localStorage.removeItem(REFRESH_STORAGE_KEY);
     } catch {
       // Ignore storage errors in restricted contexts
     }
@@ -135,7 +135,7 @@ export class AuthStore {
     this._user.set(data.user);
     this._accessToken.set(data.accessToken);
     try {
-      sessionStorage.setItem(REFRESH_STORAGE_KEY, data.refreshToken);
+      localStorage.setItem(REFRESH_STORAGE_KEY, data.refreshToken);
     } catch {
       // Ignore storage errors
     }
@@ -143,7 +143,7 @@ export class AuthStore {
 
   private getStoredRefreshToken(): string | null {
     try {
-      return sessionStorage.getItem(REFRESH_STORAGE_KEY);
+      return localStorage.getItem(REFRESH_STORAGE_KEY);
     } catch {
       return null;
     }

@@ -246,12 +246,20 @@ describe('TekNovaTicket API Integration & Concurrency Suite', () => {
     expect(releaseRes.body.data.ticket.releaseCount).toBe(1);
     expect(releaseRes.body.data.ticket.createdAt).toBe(originalCreatedAt);
 
-    // Re-claim and finish
+    // Re-claim, transition to IN_PROGRESS (En cours de fix), and finish
     await request(app)
       .post(`/api/tickets/${t1Res.body.data.ticket._id}/take`)
       .set('Authorization', `Bearer ${mentor1.accessToken}`)
       .send({})
       .expect(200);
+
+    const startFixRes = await request(app)
+      .post(`/api/tickets/${t1Res.body.data.ticket._id}/start-fix`)
+      .set('Authorization', `Bearer ${mentor1.accessToken}`)
+      .send({})
+      .expect(200);
+    expect(startFixRes.body.data.ticket.status).toBe('IN_PROGRESS');
+    expect(startFixRes.body.data.ticket.inProgressAt).toBeTruthy();
 
     const finishRes = await request(app)
       .post(`/api/tickets/${t1Res.body.data.ticket._id}/finish`)

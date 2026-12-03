@@ -11,6 +11,7 @@ import {
   handleGetTicketDetails,
   handleListTeamTickets,
   handleReleaseTicket,
+  handleStartFixingTicket,
   handleTakeTicket,
   handleUpdatePendingTicket
 } from './tickets.controller.js';
@@ -84,6 +85,13 @@ ticketsRouter.post(
   authorize('SUPPORT', 'ADMIN'),
   validate({ params: ticketIdParamsSchema }),
   handleTakeTicket
+);
+
+ticketsRouter.post(
+  '/:id/start-fix',
+  authorize('SUPPORT', 'ADMIN'),
+  validate({ params: ticketIdParamsSchema }),
+  handleStartFixingTicket
 );
 
 ticketsRouter.post(

@@ -1,6 +1,6 @@
 export type UserRole = 'ADMIN' | 'SUPPORT' | 'TEAM';
 export type TicketPriority = 'URGENT' | 'MEDIUM' | 'NORMAL';
-export type TicketStatus = 'PENDING' | 'TAKEN' | 'FINISHED' | 'CANCELED';
+export type TicketStatus = 'PENDING' | 'TAKEN' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELED';
 
 export interface TeamProfile {
   teamCode?: string;
@@ -47,6 +47,7 @@ export interface TicketDto {
   createdAt: string;
   updatedAt: string;
   takenAt: string | null;
+  inProgressAt: string | null;
   finishedAt: string | null;
   canceledAt: string | null;
 }

@@ -7,12 +7,16 @@ import type {
   TicketDto,
   TicketPriority
 } from '../../core/models/domain.models';
+import { SoundAlertService } from '../../core/services/sound-alert.service';
 import { ToastService } from '../../core/services/toast.service';
 
 @Injectable({ providedIn: 'root' })
 export class TeamTicketStore {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
+  private readonly sound = inject(SoundAlertService);
+  private prevStatuses = new Map<string, string>();
+  private hasInitialSync = false;
 
   private readonly _tickets = signal<TicketDto[]>([]);
   private readonly _loading = signal(false);
@@ -25,7 +29,9 @@ export class TeamTicketStore {
   readonly mutatingId = this._mutatingId.asReadonly();
 
   readonly activeTickets = computed(() =>
-    this._tickets().filter((t) => t.status === 'PENDING' || t.status === 'TAKEN')
+    this._tickets().filter(
+      (t) => t.status === 'PENDING' || t.status === 'TAKEN' || t.status === 'IN_PROGRESS'
+    )
   );
   readonly historyTickets = computed(() =>
     this._tickets().filter((t) => t.status === 'FINISHED' || t.status === 'CANCELED')
@@ -38,6 +44,17 @@ export class TeamTicketStore {
       const res = await firstValueFrom(
         this.http.get<ApiSuccessEnvelope<{ tickets: TicketDto[] }>>('/tickets')
       );
+      if (this.hasInitialSync) {
+        const changed = res.data.tickets.some((t) => {
+          const prev = this.prevStatuses.get(t._id);
+          return prev !== undefined && prev !== t.status;
+        });
+        if (changed) {
+          this.sound.playStatusUpdateChime();
+        }
+      }
+      this.prevStatuses = new Map(res.data.tickets.map((t) => [t._id, t.status]));
+      this.hasInitialSync = true;
       this._tickets.set(res.data.tickets);
     } catch {
       // Silent retry on next poll

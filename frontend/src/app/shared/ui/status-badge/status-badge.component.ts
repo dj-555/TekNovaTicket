@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import { CircleCheck, CircleX, Clock, LucideAngularModule, UserCheck } from 'lucide-angular';
+import { CircleCheck, CircleX, Clock, LucideAngularModule, Navigation, Wrench } from 'lucide-angular';
 import type { TicketStatus } from '../../../core/models/domain.models';
 
 @Component({
@@ -34,6 +34,11 @@ import type { TicketStatus } from '../../../core/models/domain.models';
       background: var(--tn-status-taken-bg);
       border-color: var(--tn-status-taken-border);
     }
+    .st-in_progress {
+      color: var(--tn-status-progress-text);
+      background: var(--tn-status-progress-bg);
+      border-color: var(--tn-status-progress-border);
+    }
     .st-finished {
       color: var(--tn-status-finished-text);
       background: var(--tn-status-finished-bg);
@@ -54,7 +59,9 @@ export class StatusBadgeComponent {
       case 'PENDING':
         return Clock;
       case 'TAKEN':
-        return UserCheck;
+        return Navigation;
+      case 'IN_PROGRESS':
+        return Wrench;
       case 'FINISHED':
         return CircleCheck;
       case 'CANCELED':
@@ -67,9 +74,11 @@ export class StatusBadgeComponent {
       case 'PENDING':
         return 'Pending';
       case 'TAKEN':
-        return 'Taken';
+        return 'Coming to help';
+      case 'IN_PROGRESS':
+        return 'En cours de fix';
       case 'FINISHED':
-        return 'Finished';
+        return 'Fixed';
       case 'CANCELED':
         return 'Canceled';
     }

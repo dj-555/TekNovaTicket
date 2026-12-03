@@ -155,8 +155,14 @@ export async function getAdminStats() {
       }
     ]),
     UserModel.countDocuments({ role: 'SUPPORT', isActive: true }),
-    TicketModel.distinct('takenBy', { status: 'TAKEN', takenBy: { $ne: null } }),
-    TicketModel.find({ status: 'TAKEN', takenAt: { $lte: stuckCutoff } })
+    TicketModel.distinct('takenBy', {
+      status: { $in: ['TAKEN', 'IN_PROGRESS'] },
+      takenBy: { $ne: null }
+    }),
+    TicketModel.find({
+      status: { $in: ['TAKEN', 'IN_PROGRESS'] },
+      takenAt: { $lte: stuckCutoff }
+    })
       .sort({ takenAt: 1 })
       .lean()
   ]);
@@ -175,7 +181,7 @@ export async function getAdminStats() {
   return {
     counts: {
       pending: countMap.get('PENDING') ?? 0,
-      taken: countMap.get('TAKEN') ?? 0,
+      taken: (countMap.get('TAKEN') ?? 0) + (countMap.get('IN_PROGRESS') ?? 0),
       finished: countMap.get('FINISHED') ?? 0,
       canceled: countMap.get('CANCELED') ?? 0,
       byPriorityPending: {
@@ -227,13 +233,14 @@ export async function forceReleaseTicketByAdmin(
   input: ForceReleaseInput
 ) {
   const updated = await TicketModel.findOneAndUpdate(
-    { _id: ticketId, status: 'TAKEN' },
+    { _id: ticketId, status: { $in: ['TAKEN', 'IN_PROGRESS'] } },
     {
       $set: {
         status: 'PENDING',
         takenBy: null,
         takenBySnapshot: null,
-        takenAt: null
+        takenAt: null,
+        inProgressAt: null
       },
       $inc: { releaseCount: 1 }
     },

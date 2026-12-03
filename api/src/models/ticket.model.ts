@@ -1,7 +1,7 @@
 import mongoose, { Schema, type Document, type Types } from 'mongoose';
 
 export type TicketPriority = 'URGENT' | 'MEDIUM' | 'NORMAL';
-export type TicketStatus = 'PENDING' | 'TAKEN' | 'FINISHED' | 'CANCELED';
+export type TicketStatus = 'PENDING' | 'TAKEN' | 'IN_PROGRESS' | 'FINISHED' | 'CANCELED';
 
 export interface TeamSnapshot {
   username: string;
@@ -30,6 +30,7 @@ export interface TicketDoc extends Document {
   createdAt: Date;
   updatedAt: Date;
   takenAt: Date | null;
+  inProgressAt: Date | null;
   finishedAt: Date | null;
   canceledAt: Date | null;
 }
@@ -78,7 +79,7 @@ const ticketSchema = new Schema<TicketDoc>(
     status: {
       type: String,
       required: true,
-      enum: ['PENDING', 'TAKEN', 'FINISHED', 'CANCELED'],
+      enum: ['PENDING', 'TAKEN', 'IN_PROGRESS', 'FINISHED', 'CANCELED'],
       default: 'PENDING'
     },
     emplacement: {
@@ -117,6 +118,10 @@ const ticketSchema = new Schema<TicketDoc>(
       min: 0
     },
     takenAt: {
+      type: Date,
+      default: null
+    },
+    inProgressAt: {
       type: Date,
       default: null
     },

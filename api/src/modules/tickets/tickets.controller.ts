@@ -17,6 +17,7 @@ import {
   getTicketDetails,
   listTeamTickets,
   releaseTicket,
+  startFixingTicket,
   takeTicket,
   updatePendingTicket
 } from './tickets.service.js';
@@ -125,6 +126,19 @@ export async function handleTakeTicket(
 ): Promise<void> {
   try {
     const ticket = await takeTicket(String(req.params.id), req.user!);
+    sendSuccess(res, 200, { ticket }, req);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function handleStartFixingTicket(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const ticket = await startFixingTicket(String(req.params.id), req.user!);
     sendSuccess(res, 200, { ticket }, req);
   } catch (err) {
     next(err);

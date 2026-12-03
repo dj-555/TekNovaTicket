@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/cor
 import { LucideAngularModule, RotateCcw } from 'lucide-angular';
 import { EmplacementTagComponent } from '../../../shared/ui/emplacement-tag/emplacement-tag.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { MentorBadgeComponent } from '../../../shared/ui/mentor-badge/mentor-badge.component';
 import { PriorityBadgeComponent } from '../../../shared/ui/priority-badge/priority-badge.component';
 import { StatusBadgeComponent } from '../../../shared/ui/status-badge/status-badge.component';
 import { AdminStore } from '../admin.store';
@@ -15,6 +16,7 @@ import { AdminStore } from '../admin.store';
     LucideAngularModule,
     PriorityBadgeComponent,
     StatusBadgeComponent,
+    MentorBadgeComponent,
     EmplacementTagComponent,
     EmptyStateComponent
   ],
@@ -41,19 +43,24 @@ import { AdminStore } from '../admin.store';
           </div>
 
           <app-emplacement-tag [location]="t.emplacement" />
-          <p class="t-note">{{ t.note }}</p>
+          <div class="note-callout">
+            <span class="note-label">ISSUE / NOTE</span>
+            <p class="t-note">{{ t.note }}</p>
+          </div>
 
-          @if (t.status === 'TAKEN') {
+          @if (t.takenBySnapshot) {
             <div class="t-footer">
-              <span class="mentor-lbl">Claimed by {{ t.takenBySnapshot?.displayName }}</span>
-              <button
-                type="button"
-                class="tn-btn tn-btn-danger"
-                (click)="store.forceReleaseTicket(t._id)"
-              >
-                <lucide-icon [img]="RotateIcon" [size]="16" />
-                <span>Force Release</span>
-              </button>
+              <app-mentor-badge [name]="t.takenBySnapshot.displayName" />
+              @if (t.status === 'TAKEN' || t.status === 'IN_PROGRESS') {
+                <button
+                  type="button"
+                  class="tn-btn tn-btn-danger"
+                  (click)="store.forceReleaseTicket(t._id)"
+                >
+                  <lucide-icon [img]="RotateIcon" [size]="16" />
+                  <span>Force Release</span>
+                </button>
+              }
             </div>
           }
         </article>
@@ -71,9 +78,23 @@ import { AdminStore } from '../admin.store';
     .t-ids { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .num { font-weight: 700; }
     .t-date { font-size: 0.8rem; color: var(--tn-text-muted); }
-    .t-note { margin: 0; color: var(--tn-text-secondary); font-size: 0.925rem; }
+    .note-callout {
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--tn-border-subtle);
+      border-left: 3px solid var(--tn-primary);
+    }
+    .note-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--tn-text-muted);
+      margin-bottom: 0.25rem;
+    }
+    .t-note { margin: 0; color: var(--tn-text-primary); font-size: 0.95rem; white-space: pre-line; }
     .t-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-    .mentor-lbl { font-size: 0.875rem; color: var(--tn-status-taken-text); font-weight: 600; }
   `]
 })
 export class AdminTicketsPageComponent implements OnInit {

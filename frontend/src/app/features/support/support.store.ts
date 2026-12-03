@@ -7,6 +7,7 @@ import type {
   TicketDto,
   TicketPriority
 } from '../../core/models/domain.models';
+import { SoundAlertService } from '../../core/services/sound-alert.service';
 import { ToastService } from '../../core/services/toast.service';
 
 export type QueuePriorityFilter = 'ALL' | TicketPriority;
@@ -26,6 +27,9 @@ interface QueueApiData {
 export class QueueStore {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(ToastService);
+  private readonly sound = inject(SoundAlertService);
+  private hasInitialSync = false;
+  private knownPendingIds = new Set<string>();
 
   private readonly _queue = signal<TicketDto[]>([]);
   private readonly _myActiveTickets = signal<TicketDto[]>([]);
@@ -76,6 +80,16 @@ export class QueueStore {
       const res = await firstValueFrom(
         this.http.get<ApiSuccessEnvelope<QueueApiData>>('/tickets/queue')
       );
+      const nextIds = new Set(res.data.queue.map((t) => t._id));
+      if (this.hasInitialSync) {
+        const hasNewTicket = res.data.queue.some((t) => !this.knownPendingIds.has(t._id));
+        if (hasNewTicket) {
+          this.sound.playNewTicketChime();
+        }
+      }
+      this.knownPendingIds = nextIds;
+      this.hasInitialSync = true;
+
       this._queue.set(res.data.queue);
       this._myActiveTickets.set(res.data.myActiveTickets);
       this._summary.set(res.data.summary);
@@ -129,6 +143,21 @@ export class QueueStore {
       } else {
         this.toast.error('Network error while claiming ticket.');
       }
+    } finally {
+      this._busyTicketId.set(null);
+    }
+  }
+
+  async startFixing(ticketId: string): Promise<void> {
+    if (this._busyTicketId()) return;
+    this._busyTicketId.set(ticketId);
+
+    try {
+      await firstValueFrom(this.http.post(`/tickets/${ticketId}/start-fix`, {}));
+      this.toast.info('Status updated to En cours de fix!');
+      await this.refreshQueue(false);
+    } catch (err) {
+      this.surfaceApiError(err, 'Failed to update status.');
     } finally {
       this._busyTicketId.set(null);
     }

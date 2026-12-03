@@ -6,6 +6,7 @@ export type TicketEventAction =
   | 'CREATED'
   | 'UPDATED'
   | 'TAKEN'
+  | 'STARTED_FIX'
   | 'RELEASED'
   | 'FINISHED'
   | 'CANCELED'
@@ -47,6 +48,7 @@ const ticketEventSchema = new Schema<TicketEventDoc>(
         'CREATED',
         'UPDATED',
         'TAKEN',
+        'STARTED_FIX',
         'RELEASED',
         'FINISHED',
         'CANCELED',
@@ -55,13 +57,13 @@ const ticketEventSchema = new Schema<TicketEventDoc>(
     },
     fromStatus: {
       type: String,
-      enum: ['PENDING', 'TAKEN', 'FINISHED', 'CANCELED', null],
+      enum: ['PENDING', 'TAKEN', 'IN_PROGRESS', 'FINISHED', 'CANCELED', null],
       default: null
     },
     toStatus: {
       type: String,
       required: true,
-      enum: ['PENDING', 'TAKEN', 'FINISHED', 'CANCELED']
+      enum: ['PENDING', 'TAKEN', 'IN_PROGRESS', 'FINISHED', 'CANCELED']
     },
     metadata: {
       type: Schema.Types.Mixed,

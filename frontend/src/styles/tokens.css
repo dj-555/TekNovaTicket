@@ -42,6 +42,10 @@
   --tn-status-taken-border: #818CF8;
   --tn-status-taken-bg: rgba(99, 102, 241, 0.20);
 
+  --tn-status-progress-text: #FDE68A;
+  --tn-status-progress-border: #F59E0B;
+  --tn-status-progress-bg: rgba(245, 158, 11, 0.20);
+
   --tn-status-finished-text: #6EE7B7;
   --tn-status-finished-border: #10B981;
   --tn-status-finished-bg: rgba(16, 185, 129, 0.14);

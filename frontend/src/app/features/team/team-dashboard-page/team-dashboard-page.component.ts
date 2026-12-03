@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideAngularModule, Pencil, Send, Trash2, UserCheck } from 'lucide-angular';
+import { LucideAngularModule, Pencil, Send, Trash2, UserCheck, Wrench } from 'lucide-angular';
 import { environment } from '../../../../environments/environment';
 import { AuthStore } from '../../../core/auth/auth.store';
 import type { TicketDto, TicketPriority } from '../../../core/models/domain.models';
@@ -9,6 +9,7 @@ import { createVisibilityAwarePoller } from '../../../core/polling/visibility-po
 import { ElapsedTimerComponent } from '../../../shared/ui/elapsed-timer/elapsed-timer.component';
 import { EmplacementTagComponent } from '../../../shared/ui/emplacement-tag/emplacement-tag.component';
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
+import { MentorBadgeComponent } from '../../../shared/ui/mentor-badge/mentor-badge.component';
 import { PriorityBadgeComponent } from '../../../shared/ui/priority-badge/priority-badge.component';
 import { SkeletonCardComponent } from '../../../shared/ui/skeleton-card/skeleton-card.component';
 import { StatusBadgeComponent } from '../../../shared/ui/status-badge/status-badge.component';
@@ -23,6 +24,7 @@ import { TeamTicketStore } from '../team-ticket.store';
     LucideAngularModule,
     PriorityBadgeComponent,
     StatusBadgeComponent,
+    MentorBadgeComponent,
     ElapsedTimerComponent,
     EmplacementTagComponent,
     EmptyStateComponent,
@@ -122,10 +124,16 @@ import { TeamTicketStore } from '../team-ticket.store';
 
                 @if (ticket.status === 'TAKEN' && ticket.takenBySnapshot) {
                   <div class="mentor-banner">
-                    <lucide-icon [img]="UserCheckIcon" [size]="18" />
-                    <span>
-                      <strong>{{ ticket.takenBySnapshot.displayName }}</strong> claimed your ticket and is heading to your table!
-                    </span>
+                    <app-mentor-badge [name]="ticket.takenBySnapshot.displayName" />
+                    <span>is <strong>coming to help</strong> at your table!</span>
+                  </div>
+                }
+
+                @if (ticket.status === 'IN_PROGRESS' && ticket.takenBySnapshot) {
+                  <div class="progress-banner">
+                    <lucide-icon [img]="WrenchIcon" [size]="18" />
+                    <app-mentor-badge [name]="ticket.takenBySnapshot.displayName" />
+                    <span>is at your table — <strong>En cours de fix</strong>!</span>
                   </div>
                 }
 
@@ -145,7 +153,10 @@ import { TeamTicketStore } from '../team-ticket.store';
                     </div>
                   </form>
                 } @else {
-                  <p class="note">{{ ticket.note }}</p>
+                  <div class="note-callout">
+                    <span class="note-label">ISSUE / NOTE</span>
+                    <p class="note">{{ ticket.note }}</p>
+                  </div>
                 }
 
                 @if (ticket.status === 'PENDING' && editingId() !== ticket._id) {
@@ -192,15 +203,20 @@ import { TeamTicketStore } from '../team-ticket.store';
                   <span class="mono-num num">#{{ ticket.ticketNumber }}</span>
                   <app-priority-badge [priority]="ticket.priority" />
                   <app-status-badge [status]="ticket.status" />
+                  @if (ticket.takenBySnapshot) {
+                    <app-mentor-badge [name]="ticket.takenBySnapshot.displayName" prefix="Assisted by" />
+                  }
                 </div>
                 <span class="time-meta">{{ ticket.updatedAt | date:'shortTime' }}</span>
               </div>
-              <p class="note">{{ ticket.note }}</p>
-              @if (ticket.takenBySnapshot) {
-                <div class="mentor-credit">Assisted by {{ ticket.takenBySnapshot.displayName }}</div>
-              }
+              <div class="note-callout">
+                <span class="note-label">ISSUE / NOTE</span>
+                <p class="note">{{ ticket.note }}</p>
+              </div>
               @if (ticket.resolutionNote) {
-                <div class="res-note">{{ ticket.resolutionNote }}</div>
+                <div class="res-note">
+                  <strong>Resolution:</strong> {{ ticket.resolutionNote }}
+                </div>
               }
             </article>
           } @empty {
@@ -275,6 +291,7 @@ import { TeamTicketStore } from '../team-ticket.store';
     .mentor-banner {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 0.5rem;
       padding: 0.65rem 0.8rem;
       border-radius: 10px;
@@ -283,7 +300,34 @@ import { TeamTicketStore } from '../team-ticket.store';
       color: var(--tn-status-taken-text);
       font-size: 0.9rem;
     }
-    .note { margin: 0; color: var(--tn-text-secondary); font-size: 0.95rem; white-space: pre-line; }
+    .progress-banner {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: 10px;
+      background: var(--tn-status-progress-bg);
+      border: 1px solid var(--tn-status-progress-border);
+      color: var(--tn-status-progress-text);
+      font-size: 0.9rem;
+    }
+    .note-callout {
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--tn-border-subtle);
+      border-left: 3px solid var(--tn-primary);
+    }
+    .note-label {
+      display: block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--tn-text-muted);
+      margin-bottom: 0.25rem;
+    }
+    .note { margin: 0; color: var(--tn-text-primary); font-size: 0.96rem; white-space: pre-line; }
     .pending-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
     .edit-box { display: flex; flex-direction: column; gap: 0.6rem; }
     .edit-actions { display: flex; gap: 0.5rem; }
@@ -303,6 +347,7 @@ export class TeamDashboardPageComponent implements OnInit {
   readonly PencilIcon = Pencil;
   readonly TrashIcon = Trash2;
   readonly UserCheckIcon = UserCheck;
+  readonly WrenchIcon = Wrench;
 
   readonly store = inject(TeamTicketStore);
   private readonly auth = inject(AuthStore);
